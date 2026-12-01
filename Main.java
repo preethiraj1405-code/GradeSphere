@@ -80,206 +80,415 @@ public class Main extends JFrame {
     JLabel lowestLabel = new JLabel();
 
     JTextArea reportArea = new JTextArea();
+    // DASHBOARD SUMMARY VALUES
+JLabel dashboardStudentsValue = new JLabel("0");
+JLabel dashboardSubjectsValue = new JLabel("0");
+JLabel dashboardMarksValue = new JLabel("0");
+JLabel dashboardAttendanceValue = new JLabel("0");
+DefaultTableModel recentStudentModel = new DefaultTableModel(
+        new String[]{"Student ID", "Student Name", "Department", "Year"}, 0) {
+    @Override
+    public boolean isCellEditable(int row, int column) {
+        return false;
+    }
+};
 
     public Main() {
-        setTitle("GradeSphere - Student Grade Management System");
-        setSize(1050, 650);
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setLocationRelativeTo(null);
+    setTitle("GradeSphere - Student Grade Management System");
+    setSize(1200, 750);
+    setMinimumSize(new Dimension(1000, 650));
+    setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    setLocationRelativeTo(null);
 
-        JTabbedPane tabs = new JTabbedPane();
+    // MAIN LAYOUT
+    setLayout(new BorderLayout());
 
-        tabs.addTab("Dashboard", dashboard());
-        tabs.addTab("Students", studentsPanel());
-        tabs.addTab("Subjects", subjectsPanel());
-        tabs.addTab("Marks", marksPanel());
-        tabs.addTab("Attendance", attendancePanel());
-        tabs.addTab("Analysis", analysisPanel());
-        tabs.addTab("Reports", reportsPanel());
+    // SIDEBAR
+    JPanel sidebar = new JPanel();
+    sidebar.setPreferredSize(new Dimension(230, 0));
+    sidebar.setBackground(new Color(75, 20, 38));
+    sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
+    sidebar.setBorder(BorderFactory.createEmptyBorder(25, 15, 20, 15));
 
-        add(tabs);
-        refreshAll();
+    // LOGO / TITLE
+    JLabel logo = new JLabel("GradeSphere");
+    logo.setFont(new Font("Arial", Font.BOLD, 25));
+    logo.setForeground(Color.WHITE);
+    logo.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+    JLabel tagline = new JLabel("STUDENT MANAGEMENT");
+    tagline.setFont(new Font("Arial", Font.PLAIN, 10));
+    tagline.setForeground(new Color(230, 190, 200));
+    tagline.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+    sidebar.add(logo);
+    sidebar.add(Box.createVerticalStrut(5));
+    sidebar.add(tagline);
+    sidebar.add(Box.createVerticalStrut(40));
+
+    // CONTENT AREA
+    CardLayout cardLayout = new CardLayout();
+    JPanel content = new JPanel(cardLayout);
+    content.setBackground(new Color(250, 246, 240));
+
+    content.add(dashboard(), "Dashboard");
+    content.add(studentsPanel(), "Students");
+    content.add(subjectsPanel(), "Subjects");
+    content.add(marksPanel(), "Marks");
+    content.add(attendancePanel(), "Attendance");
+    content.add(analysisPanel(), "Analysis");
+    content.add(reportsPanel(), "Reports");
+
+    // SIDEBAR NAVIGATION
+    String[] menuItems = {
+        "Dashboard",
+        "Students",
+        "Subjects",
+        "Marks",
+        "Attendance",
+        "Analysis",
+        "Reports"
+    };
+
+    for (String item : menuItems) {
+
+        JButton button = new JButton(item);
+
+        button.setFont(new Font("Arial", Font.BOLD, 15));
+        button.setForeground(Color.WHITE);
+        button.setBackground(new Color(75, 20, 38));
+        button.setFocusPainted(false);
+        button.setBorderPainted(false);
+        button.setHorizontalAlignment(SwingConstants.LEFT);
+        button.setAlignmentX(Component.CENTER_ALIGNMENT);
+        button.setMaximumSize(new Dimension(200, 45));
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        button.addActionListener(e -> {
+            cardLayout.show(content, item);
+        });
+
+        sidebar.add(button);
+        sidebar.add(Box.createVerticalStrut(8));
     }
 
+    // ADD SIDEBAR AND CONTENT
+    add(sidebar, BorderLayout.WEST);
+    add(content, BorderLayout.CENTER);
+
+    refreshAll();
+}
     // DASHBOARD
-    JPanel dashboard() {
-        JPanel panel = new JPanel(new GridLayout(3, 1));
-        panel.setBackground(new Color(250, 246, 240));
 
-        JLabel title = new JLabel("GRADESPHERE", JLabel.CENTER);
-        title.setFont(new Font("Arial", Font.BOLD, 38));
+    
+JPanel dashboard() {
 
-        JLabel subtitle = new JLabel(
-                "Student Grade Management System", JLabel.CENTER);
+    JPanel panel = new JPanel(new BorderLayout(20, 20));
+    panel.setBackground(new Color(250, 246, 240));
+    panel.setBorder(BorderFactory.createEmptyBorder(25, 30, 25, 30));
 
-        JLabel description = new JLabel(
-                "Manage Students | Subjects | Marks | Attendance",
-                JLabel.CENTER);
+    // WELCOME BANNER
+    JPanel banner = new JPanel(new GridLayout(2, 1, 0, 5));
+    banner.setBackground(new Color(91, 25, 45));
+    banner.setBorder(BorderFactory.createEmptyBorder(20, 25, 20, 25));
 
-        panel.add(title);
-        panel.add(subtitle);
-        panel.add(description);
+    JLabel title = new JLabel("Welcome to GradeSphere");
+    title.setFont(new Font("Arial", Font.BOLD, 28));
+    title.setForeground(Color.WHITE);
 
-        return panel;
-    }
+    JLabel subtitle = new JLabel(
+            "Your Student Grade Management Dashboard"
+    );
+    subtitle.setFont(new Font("Arial", Font.PLAIN, 15));
+    subtitle.setForeground(new Color(250, 220, 225));
 
+    banner.add(title);
+    banner.add(subtitle);
+
+    // SUMMARY CARDS
+    JPanel cards = new JPanel(new GridLayout(1, 4, 15, 15));
+    cards.setBackground(new Color(250, 246, 240));
+
+    cards.add(createDashboardCard(
+            "TOTAL STUDENTS", dashboardStudentsValue));
+
+    cards.add(createDashboardCard(
+            "TOTAL SUBJECTS", dashboardSubjectsValue));
+
+    cards.add(createDashboardCard(
+            "MARKS RECORDED", dashboardMarksValue));
+
+    cards.add(createDashboardCard(
+            "ATTENDANCE RECORDS", dashboardAttendanceValue));
+
+    // RECENT STUDENTS SECTION
+    JPanel recordsPanel = new JPanel(new BorderLayout(0, 12));
+    recordsPanel.setBackground(new Color(255, 253, 250));
+    recordsPanel.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(230, 215, 215)),
+            BorderFactory.createEmptyBorder(15, 15, 15, 15)
+    ));
+
+    JLabel recentTitle = new JLabel("Recent Student Records");
+    recentTitle.setFont(new Font("Arial", Font.BOLD, 19));
+    recentTitle.setForeground(new Color(91, 25, 45));
+
+    JTable recentTable = new JTable(recentStudentModel);
+    recentTable.setRowHeight(28);
+    recentTable.setFont(new Font("Arial", Font.PLAIN, 13));
+    recentTable.setFillsViewportHeight(true);
+
+    recentTable.getTableHeader().setBackground(new Color(91, 25, 45));
+    recentTable.getTableHeader().setForeground(Color.WHITE);
+    recentTable.getTableHeader().setFont(
+            new Font("Arial", Font.BOLD, 13));
+
+    JScrollPane scrollPane = new JScrollPane(recentTable);
+    scrollPane.setPreferredSize(new Dimension(700, 230));
+
+    recordsPanel.add(recentTitle, BorderLayout.NORTH);
+    recordsPanel.add(scrollPane, BorderLayout.CENTER);
+
+    // MAIN CONTENT
+    JPanel body = new JPanel(new BorderLayout(20, 20));
+    body.setBackground(new Color(250, 246, 240));
+
+    body.add(cards, BorderLayout.NORTH);
+    body.add(recordsPanel, BorderLayout.CENTER);
+
+    // FOOTER
+    JLabel footer = new JLabel(
+            "Manage  •  Monitor  •  Improve",
+            JLabel.CENTER
+    );
+    footer.setFont(new Font("Arial", Font.ITALIC, 14));
+    footer.setForeground(new Color(174, 103, 120));
+
+    panel.add(banner, BorderLayout.NORTH);
+    panel.add(body, BorderLayout.CENTER);
+    panel.add(footer, BorderLayout.SOUTH);
+
+    return panel;
+}
+    
+    
+
+
+// DASHBOARD SUMMARY CARD
+JPanel createDashboardCard(String heading, JLabel valueLabel) {
+    JPanel card = new JPanel(new GridLayout(2, 1, 5, 5));
+    card.setBackground(new Color(255, 253, 250));
+
+    card.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(174, 103, 120), 1),
+            BorderFactory.createEmptyBorder(20, 20, 20, 20)
+    ));
+
+    JLabel headingLabel = new JLabel(heading);
+    headingLabel.setFont(new Font("Arial", Font.BOLD, 14));
+    headingLabel.setForeground(new Color(91, 25, 45));
+
+
+    valueLabel.setFont(new Font("Arial", Font.BOLD, 30));
+    valueLabel.setForeground(new Color(75, 20, 38));
+
+    card.add(headingLabel);
+    card.add(valueLabel);
+
+    return card;
+}
     // STUDENT MANAGEMENT
-    JPanel studentsPanel() {
-        JPanel panel = new JPanel(new BorderLayout());
+JPanel studentsPanel() {
+    JPanel panel = new JPanel(new BorderLayout());
 
-        JTextField id = new JTextField(7);
-        JTextField name = new JTextField(10);
-        JTextField dept = new JTextField(8);
-        JTextField year = new JTextField(4);
+    JTextField id = new JTextField(7);
+    JTextField name = new JTextField(10);
+    JTextField dept = new JTextField(8);
+    JTextField year = new JTextField(4);
 
-        JPanel form = new JPanel();
+    JPanel form = new JPanel();
 
-        form.add(new JLabel("ID:"));
-        form.add(id);
-        form.add(new JLabel("Name:"));
-        form.add(name);
-        form.add(new JLabel("Department:"));
-        form.add(dept);
-        form.add(new JLabel("Year:"));
-        form.add(year);
+    form.add(new JLabel("ID:"));
+    form.add(id);
+    form.add(new JLabel("Name:"));
+    form.add(name);
+    form.add(new JLabel("Department:"));
+    form.add(dept);
+    form.add(new JLabel("Year:"));
+    form.add(year);
 
-        JButton add = new JButton("Add");
-        JButton update = new JButton("Update");
-        JButton delete = new JButton("Delete");
-        JButton search = new JButton("Search");
-        JButton clear = new JButton("Clear");
+    JButton add = new JButton("Add");
+    JButton update = new JButton("Update");
+    JButton delete = new JButton("Delete");
+    JButton search = new JButton("Search");
+    JButton clear = new JButton("Clear");
 
-        form.add(add);
-        form.add(update);
-        form.add(delete);
-        form.add(search);
-        form.add(clear);
+    form.add(add);
+    form.add(update);
+    form.add(delete);
+    form.add(search);
+    form.add(clear);
 
-        JTable table = new JTable(studentModel);
+    JTable table = new JTable(studentModel);
 
-        add.addActionListener(e -> {
-            try {
-                String studentId = id.getText().trim();
-
-                if (studentId.isEmpty() || name.getText().trim().isEmpty()
-                        || dept.getText().trim().isEmpty())
-                    throw new Exception("Fill all details.");
-
-                if (findStudent(studentId) != null)
-                    throw new Exception("Student ID already exists.");
-
-                int y = Integer.parseInt(year.getText());
-
-                if (y < 1 || y > 5)
-                    throw new Exception("Enter a valid year.");
-
-                data.students.add(new Student(
-                        studentId, name.getText().trim(),
-                        dept.getText().trim(), y));
-
-                saveData();
-                refreshAll();
-                clearFields(id, name, dept, year);
-
-                JOptionPane.showMessageDialog(this, "Student added!");
-
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, ex.getMessage());
-            }
-        });
-
-        update.addActionListener(e -> {
-            int row = table.getSelectedRow();
-
-            if (row == -1) {
-                JOptionPane.showMessageDialog(this, "Select a student.");
-                return;
-            }
-
-            try {
-                String studentId = studentModel.getValueAt(row, 0).toString();
-                Student s = findStudent(studentId);
-
-                if (s == null) return;
-
-                int y = Integer.parseInt(year.getText());
-
-                if (name.getText().trim().isEmpty()
-                        || dept.getText().trim().isEmpty()
-                        || y < 1 || y > 5)
-                    throw new Exception();
-
-                s.name = name.getText().trim();
-                s.department = dept.getText().trim();
-                s.year = y;
-
-                saveData();
-                refreshAll();
-
-                JOptionPane.showMessageDialog(this, "Student updated!");
-
-            } catch (Exception ex) {
-                JOptionPane.showMessageDialog(this, "Enter valid details.");
-            }
-        });
-
-        delete.addActionListener(e -> {
-            int row = table.getSelectedRow();
-
-            if (row == -1) {
-                JOptionPane.showMessageDialog(this, "Select a student.");
-                return;
-            }
-
-            String studentId = studentModel.getValueAt(row, 0).toString();
-
-            int choice = JOptionPane.showConfirmDialog(
-                    this, "Delete this student?", "Confirm",
-                    JOptionPane.YES_NO_OPTION);
-
-            if (choice == JOptionPane.YES_OPTION) {
-                data.students.removeIf(s -> s.id.equals(studentId));
-                data.marks.removeIf(m -> m.studentId.equals(studentId));
-                data.attendance.removeIf(a -> a.studentId.equals(studentId));
-
-                saveData();
-                refreshAll();
-            }
-        });
-
-        search.addActionListener(e -> {
+    // ADD STUDENT
+    add.addActionListener(e -> {
+        try {
             String studentId = id.getText().trim();
+
+            if (studentId.isEmpty()
+                    || name.getText().trim().isEmpty()
+                    || dept.getText().trim().isEmpty()
+                    || year.getText().trim().isEmpty()) {
+                throw new Exception("Fill all details.");
+            }
+
+            if (findStudent(studentId) != null) {
+                throw new Exception("Student ID already exists.");
+            }
+
+            int y = Integer.parseInt(year.getText());
+
+            if (y < 1 || y > 5) {
+                throw new Exception("Enter a valid year.");
+            }
+
+            data.students.add(new Student(
+                    studentId,
+                    name.getText().trim(),
+                    dept.getText().trim(),
+                    y
+            ));
+
+            saveData();
+            refreshAll();
+            clearFields(id, name, dept, year);
+
+            JOptionPane.showMessageDialog(this,
+                    "Student added successfully!");
+
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage());
+        }
+    });
+
+    // UPDATE STUDENT
+    update.addActionListener(e -> {
+        int row = table.getSelectedRow();
+
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this,
+                    "Select a student to update.");
+            return;
+        }
+
+        try {
+            String studentId =
+                    studentModel.getValueAt(row, 0).toString();
+
             Student s = findStudent(studentId);
 
-            if (s == null) {
-                JOptionPane.showMessageDialog(this, "Student not found.");
-                return;
+            if (s == null) return;
+
+            if (name.getText().trim().isEmpty()
+                    || dept.getText().trim().isEmpty()
+                    || year.getText().trim().isEmpty()) {
+                throw new Exception("Fill all details.");
             }
 
-            name.setText(s.name);
-            dept.setText(s.department);
-            year.setText(String.valueOf(s.year));
-        });
+            int y = Integer.parseInt(year.getText());
 
-        clear.addActionListener(e -> clearFields(id, name, dept, year));
-
-        table.getSelectionModel().addListSelectionListener(e -> {
-            if (!e.getValueIsAdjusting() && table.getSelectedRow() != -1) {
-                int row = table.getSelectedRow();
-
-                id.setText(studentModel.getValueAt(row, 0).toString());
-                name.setText(studentModel.getValueAt(row, 1).toString());
-                dept.setText(studentModel.getValueAt(row, 2).toString());
-                year.setText(studentModel.getValueAt(row, 3).toString());
+            if (y < 1 || y > 5) {
+                throw new Exception("Enter a valid year.");
             }
-        });
 
-        panel.add(form, BorderLayout.NORTH);
-        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+            s.name = name.getText().trim();
+            s.department = dept.getText().trim();
+            s.year = y;
 
-        return panel;
-    }
+            saveData();
+            refreshAll();
+            clearFields(id, name, dept, year);
 
+            JOptionPane.showMessageDialog(this,
+                    "Student updated successfully!");
+
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this,
+                    "Enter valid details.");
+        }
+    });
+
+    // DELETE STUDENT
+    delete.addActionListener(e -> {
+        int row = table.getSelectedRow();
+
+        if (row == -1) {
+            JOptionPane.showMessageDialog(this,
+                    "Select a student.");
+            return;
+        }
+
+        String studentId =
+                studentModel.getValueAt(row, 0).toString();
+
+        int choice = JOptionPane.showConfirmDialog(
+                this,
+                "Delete this student?",
+                "Confirm",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (choice == JOptionPane.YES_OPTION) {
+            data.students.removeIf(s -> s.id.equals(studentId));
+            data.marks.removeIf(m -> m.studentId.equals(studentId));
+            data.attendance.removeIf(a -> a.studentId.equals(studentId));
+
+            saveData();
+            refreshAll();
+            clearFields(id, name, dept, year);
+        }
+    });
+
+    // SEARCH STUDENT
+    search.addActionListener(e -> {
+        String studentId = id.getText().trim();
+        Student s = findStudent(studentId);
+
+        if (s == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Student not found.");
+            return;
+        }
+
+        name.setText(s.name);
+        dept.setText(s.department);
+        year.setText(String.valueOf(s.year));
+    });
+
+    // CLEAR FIELDS
+    clear.addActionListener(e ->
+            clearFields(id, name, dept, year));
+
+    // SELECT STUDENT FROM TABLE
+    table.getSelectionModel().addListSelectionListener(e -> {
+        if (!e.getValueIsAdjusting()
+                && table.getSelectedRow() != -1) {
+
+            int row = table.getSelectedRow();
+
+            id.setText(studentModel.getValueAt(row, 0).toString());
+            name.setText(studentModel.getValueAt(row, 1).toString());
+            dept.setText(studentModel.getValueAt(row, 2).toString());
+            year.setText(studentModel.getValueAt(row, 3).toString());
+        }
+    });
+
+    panel.add(form, BorderLayout.NORTH);
+    panel.add(new JScrollPane(table), BorderLayout.CENTER);
+
+    return panel;
+}
     // SUBJECT MANAGEMENT
     JPanel subjectsPanel() {
         JPanel panel = new JPanel(new BorderLayout());
@@ -548,6 +757,35 @@ public class Main extends JFrame {
                     String.format("%.2f%%", percentage)
             });
         }
+// UPDATE DASHBOARD SUMMARY CARDS
+dashboardStudentsValue.setText(
+        String.valueOf(data.students.size()));
+
+dashboardSubjectsValue.setText(
+        String.valueOf(data.subjects.size()));
+
+dashboardMarksValue.setText(
+        String.valueOf(data.marks.size()));
+
+dashboardAttendanceValue.setText(
+        String.valueOf(data.attendance.size()));
+
+// UPDATE RECENT STUDENT RECORDS
+recentStudentModel.setRowCount(0);
+
+int start = Math.max(0, data.students.size() - 5);
+
+for (int i = data.students.size() - 1; i >= start; i--) {
+
+    Student s = data.students.get(i);
+
+    recentStudentModel.addRow(new Object[]{
+            s.id,
+            s.name,
+            s.department,
+            s.year
+    });
+}
 
         refreshAnalysis();
     }
